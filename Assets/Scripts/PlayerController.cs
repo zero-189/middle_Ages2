@@ -13,9 +13,11 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private LayerMask groundLauer;
 
     private Rigidbody2D rb;
+    private Animator animator;
+    [SerializeField] private float baseWalkSpeed = 7f;
     private float moveInput;
     private bool isGrounded;
-    private bool facingRight = true;
+    private bool facingRight = false;
 
     private const float coyoteTime = 0.1f;
     private const float jumpBufferTime = 0.1f;
@@ -24,6 +26,8 @@ public class PlayerController : MonoBehaviour
 
     private void Awake()
     {
+        animator = GetComponent<Animator>();
+
         rb = GetComponent<Rigidbody2D>();
 
         if (groundCheck == null)
@@ -33,6 +37,10 @@ public class PlayerController : MonoBehaviour
     void Update()
     {
         moveInput = Input.GetAxisRaw("Horizontal");
+
+        if (animator != null)
+            animator.SetFloat("Speed", Mathf.Abs(moveInput));
+        animator.SetFloat("WalkMultiplier", moveSpeed / baseWalkSpeed);
 
         isGrounded = groundCheck != null && Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLauer);
 
