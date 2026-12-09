@@ -7,6 +7,7 @@ public class PlayerAttack : MonoBehaviour
     [SerializeField] private LayerMask enemyLayer;
 
     private Animator animator;
+    private PlayerController controller;
     private float nextAttackTime;
 
     public WeaponData CurrentWeapon => weapon;
@@ -14,6 +15,7 @@ public class PlayerAttack : MonoBehaviour
     private void Awake()
     {
         animator = GetComponent<Animator>();
+        controller = GetComponent<PlayerController>();
 
         if (weapon == null)
             Debug.LogError("PlayerAttack: не назначено оружие!", this);
@@ -25,7 +27,9 @@ public class PlayerAttack : MonoBehaviour
     {
         if (weapon == null || attackPoint == null) return;
 
-        if (Input.GetButtonDown("Fire1") && Time.time >= nextAttackTime)
+        bool grounded = controller == null || controller.IsGrounded;
+
+        if (Input.GetButtonDown("Fire1") && grounded && Time.time >= nextAttackTime)
         {
             nextAttackTime = Time.time + weapon.attackCooldown;
             Attack();
@@ -34,8 +38,6 @@ public class PlayerAttack : MonoBehaviour
 
     private void Attack()
     {
-        Debug.Log("Атака! Оружие: " + weapon.weaponName);
-
         if (animator != null)
             animator.SetTrigger("Attack");
 
