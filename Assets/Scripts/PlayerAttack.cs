@@ -9,8 +9,21 @@ public class PlayerAttack : MonoBehaviour
     private Animator animator;
     private PlayerController controller;
     private float nextAttackTime;
+    private float slowUntil;
 
     public WeaponData CurrentWeapon => weapon;
+
+    // »тоговый множитель скорости: от оружи€ + замедление во врем€ удара
+    public float SpeedMultiplier
+    {
+        get
+        {
+            if (weapon == null) return 1f;
+            float m = weapon.moveSpeedMultiplier;
+            if (Time.time < slowUntil) m *= weapon.attackSlowMultiplier;
+            return m;
+        }
+    }
 
     private void Awake()
     {
@@ -41,8 +54,15 @@ public class PlayerAttack : MonoBehaviour
         if (animator != null)
             animator.SetTrigger("Attack");
 
-        Collider2D[] hits = Physics2D.OverlapCircleAll(
-            attackPoint.position, weapon.range * 0.5f, enemyLayer);
+        slowUntil = Time.time + weapon.attackSlowDuration;
+
+        // ќвальна€ зона удара: ширина = range, высота = attackHeight
+        Collider2D[] hits = Physics2D.OverlapCapsuleAll(
+            attackPoint.position,
+            new Vector2(weapon.range, weapon.attackHeight),
+            CapsuleDirection2D.Horizontal,
+            0f,
+            enemyLayer);
 
         foreach (Collider2D hit in hits)
         {
@@ -69,6 +89,31 @@ public class PlayerAttack : MonoBehaviour
     {
         if (attackPoint == null || weapon == null) return;
         Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(attackPoint.position, weapon.range * 0.5f);
+
+        Vector3 c = attackPoint.position;
+        float r = weapon.attackHeight * 0.5f;
+        float s = Mathf.Max(0f, (weapon.range - weapon.attackHeight) * 0.5f);
+
+        const int seg = 16;
+        Vector3 first = c + new Vector3(s, -r, 0);
+        Vector3 prev = first;
+
+        for (int i = 1; i <= seg; i++)
+        {
+            float a = Mathf.Lerp(-90f, 90f, i / (float)seg) * Mathf.Deg2Rad;
+            Vector3 p = c + new Vector3(s + Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0);
+            Gizmos.DrawLine(prev, p);
+            prev = p;
+        }
+
+        for (int i = 0; i <= seg; i++)
+        {
+            float a = Mathf.Lerp(90f, 270f, i / (float)seg) * Mathf.Deg2Rad;
+            Vector3 p = c + new Vector3(-s + Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0);
+            Gizmos.DrawLine(prev, p);
+            prev = p;
+        }
+
+        Gizmos.DrawLine(prev, first);
     }
 }

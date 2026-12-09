@@ -11,9 +11,12 @@ public class WeaponData : ScriptableObject
     [Header("Ѕой")]
     public int damage = 10;
     public float attackCooldown = 0.5f;   // пауза между ударами
-    public float range = 1.2f;            // дальность удара
+    public float range = 1.2f;            // длина удара (ширина овала)
+    public float attackHeight = 0.8f;     // высота удара (высота овала)
     public float knockback = 4f;          // сила отбрасывани€
 
     [Header("ќщущени€")]
-    public float moveSpeedMultiplier = 1f; // т€жЄлое замедл€ет игрока
+    public float moveSpeedMultiplier = 1f;     // т€жЄлое оружие замедл€ет игрока посто€нно
+    public float attackSlowDuration = 0.3f;    // сколько длитс€ замедление после удара
+    public float attackSlowMultiplier = 0.4f;  // множитель скорости во врем€ удара
 }

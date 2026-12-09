@@ -6,6 +6,8 @@ public class PlayerController : MonoBehaviour
     [Header("Движение")]
     [SerializeField] private float moveSpeed = 7f;
     [SerializeField] private float jumpForce = 14f;
+    [SerializeField] private int extraJumps = 1;               // сколько прыжков в воздухе (1 = двойной прыжок)
+    [SerializeField] private float extraJumpMultiplier = 0.9f; // сила воздушного прыжка относительно обычного
 
     [Header("Проверка земли")]
     [SerializeField] private Transform groundCheck;
@@ -14,6 +16,7 @@ public class PlayerController : MonoBehaviour
 
     private Rigidbody2D rb;
     private Animator animator;
+    private PlayerAttack attack;
     private float moveInput;
     private bool isGrounded;
     private bool facingRight = true;
@@ -22,6 +25,7 @@ public class PlayerController : MonoBehaviour
     private const float jumpBufferTime = 0.1f;
     private float coyoteCounter;
     private float jumpBufferCounter;
+    private int extraJumpsLeft;
 
     public bool IsGrounded => isGrounded;
 
@@ -29,6 +33,7 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
+        attack = GetComponent<PlayerAttack>();
 
         if (groundCheck == null)
             Debug.LogError("PlayerController: не назначен GroundCheck!", this);
@@ -43,16 +48,31 @@ public class PlayerController : MonoBehaviour
 
         coyoteCounter = isGrounded ? coyoteTime : coyoteCounter - Time.deltaTime;
 
+        // На земле воздушные прыжки восстанавливаются
+        if (isGrounded && rb.linearVelocity.y <= 0.1f)
+            extraJumpsLeft = extraJumps;
+
         if (Input.GetButtonDown("Jump"))
             jumpBufferCounter = jumpBufferTime;
         else
             jumpBufferCounter -= Time.deltaTime;
 
-        if (jumpBufferCounter > 0f && coyoteCounter > 0f)
+        if (jumpBufferCounter > 0f)
         {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
-            jumpBufferCounter = 0f;
-            coyoteCounter = 0f;
+            if (coyoteCounter > 0f)
+            {
+                // Обычный прыжок с земли
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+                jumpBufferCounter = 0f;
+                coyoteCounter = 0f;
+            }
+            else if (extraJumpsLeft > 0)
+            {
+                // Прыжок в воздухе
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce * extraJumpMultiplier);
+                extraJumpsLeft--;
+                jumpBufferCounter = 0f;
+            }
         }
 
         if (Input.GetButtonUp("Jump") && rb.linearVelocity.y > 0f)
@@ -71,7 +91,8 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        rb.linearVelocity = new Vector2(moveInput * moveSpeed, rb.linearVelocity.y);
+        float multiplier = attack != null ? attack.SpeedMultiplier : 1f;
+        rb.linearVelocity = new Vector2(moveInput * moveSpeed * multiplier, rb.linearVelocity.y);
     }
 
     private void Flip()
