@@ -1,15 +1,28 @@
+using System;
+using System.Collections;
 using UnityEngine;
 
 public class PlayerAttack : MonoBehaviour
 {
     [SerializeField] private WeaponData weapon;
-    [SerializeField] private Transform attackPoint;
+    [SerializeField] private Transform attackPoint; // начало удара: примерно у кра€ тела игрока
     [SerializeField] private LayerMask enemyLayer;
 
     private Animator animator;
     private PlayerController controller;
     private float nextAttackTime;
     private float slowUntil;
+
+    public event Action<WeaponData> OnWeaponChanged;
+
+    public void SetWeapon(WeaponData newWeapon)
+    {
+        if (newWeapon == null) return;
+
+        weapon = newWeapon;
+        WeaponCollection.Unlock(weapon);
+        OnWeaponChanged?.Invoke(weapon);
+    }
 
     public WeaponData CurrentWeapon => weapon;
 
@@ -34,6 +47,8 @@ public class PlayerAttack : MonoBehaviour
             Debug.LogError("PlayerAttack: не назначено оружие!", this);
         if (attackPoint == null)
             Debug.LogError("PlayerAttack: не назначен AttackPoint!", this);
+        if (weapon != null)
+            WeaponCollection.Unlock(weapon);
     }
 
     private void Update()
@@ -51,15 +66,31 @@ public class PlayerAttack : MonoBehaviour
 
     private void Attack()
     {
+        // «апоминаем оружие, чтобы смена оружи€ посреди удара ничего не сломала
+        WeaponData usedWeapon = weapon;
+
         if (animator != null)
-            animator.SetTrigger("Attack");
+        {
+            animator.SetFloat("AttackSpeed", usedWeapon.attackAnimSpeed);
+            animator.CrossFadeInFixedTime(usedWeapon.attackAnimation.ToString(), 0.05f, 0, 0f);
+        }
 
-        slowUntil = Time.time + weapon.attackSlowDuration;
+        slowUntil = Time.time + usedWeapon.attackSlowDuration;
 
-        // ќвальна€ зона удара: ширина = range, высота = attackHeight
+        StartCoroutine(DealDamageAfterDelay(usedWeapon));
+    }
+
+    private IEnumerator DealDamageAfterDelay(WeaponData usedWeapon)
+    {
+        if (usedWeapon.hitDelay > 0f)
+            yield return new WaitForSeconds(usedWeapon.hitDelay);
+
+        if (!enabled) yield break; // игрок умер за врем€ замаха
+
+        // ќвальна€ зона удара вперЄд от AttackPoint: длина = range, высота = attackHeight
         Collider2D[] hits = Physics2D.OverlapCapsuleAll(
-            attackPoint.position,
-            new Vector2(weapon.range, weapon.attackHeight),
+            GetHitCenter(usedWeapon),
+            new Vector2(usedWeapon.range, usedWeapon.attackHeight),
             CapsuleDirection2D.Horizontal,
             0f,
             enemyLayer);
@@ -68,21 +99,23 @@ public class PlayerAttack : MonoBehaviour
         {
             Health health = hit.GetComponent<Health>();
             if (health != null)
-                health.TakeDamage(weapon.damage);
+                health.TakeDamage(usedWeapon.damage);
 
             Rigidbody2D enemyRb = hit.GetComponent<Rigidbody2D>();
             if (enemyRb != null)
             {
                 float dir = Mathf.Sign(hit.transform.position.x - transform.position.x);
-                enemyRb.AddForce(new Vector2(dir, 0.3f) * weapon.knockback, ForceMode2D.Impulse);
+                enemyRb.AddForce(new Vector2(dir, 0.3f) * usedWeapon.knockback, ForceMode2D.Impulse);
             }
         }
     }
 
-    public void SetWeapon(WeaponData newWeapon)
+    // ÷ентр зоны удара: сдвинут от AttackPoint вперЄд на половину дальности,
+    // поэтому AttackPoint Ч это "начало" удара, а range Ч как далеко он достаЄт
+    private Vector3 GetHitCenter(WeaponData w)
     {
-        if (newWeapon != null)
-            weapon = newWeapon;
+        float facing = Mathf.Sign(transform.localScale.x);
+        return attackPoint.position + Vector3.right * facing * (w.range * 0.5f);
     }
 
     private void OnDrawGizmosSelected()
@@ -90,7 +123,7 @@ public class PlayerAttack : MonoBehaviour
         if (attackPoint == null || weapon == null) return;
         Gizmos.color = Color.red;
 
-        Vector3 c = attackPoint.position;
+        Vector3 c = GetHitCenter(weapon);
         float r = weapon.attackHeight * 0.5f;
         float s = Mathf.Max(0f, (weapon.range - weapon.attackHeight) * 0.5f);
 

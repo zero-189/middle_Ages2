@@ -9,6 +9,8 @@ public class RoomTemplate : MonoBehaviour
     [SerializeField] private Door door;
     [SerializeField] private int minEnemies = 1;
     [SerializeField] private int maxEnemies = 3;
+    [SerializeField] private Transform weaponSpawnPoint;
+    public Transform WeaponSpawnPoint => weaponSpawnPoint;
 
     private int aliveEnemies;
 

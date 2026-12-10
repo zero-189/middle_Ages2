@@ -17,6 +17,11 @@ public class RoomGenerator : MonoBehaviour
     [SerializeField] private int roomCount = 5;
     [SerializeField] private int seed = 0; // 0 = каждый раз новый
 
+    [Header("Оружие на уровне")]
+    [SerializeField] private WeaponPickup weaponPickupPrefab;
+    [SerializeField] private WeaponData[] weaponPool;
+    [SerializeField, Range(0f, 1f)] private float weaponChance = 0.3f;
+
     private readonly List<RoomTemplate> rooms = new List<RoomTemplate>();
 
     public int RoomsCleared { get; private set; }
@@ -72,6 +77,9 @@ public class RoomGenerator : MonoBehaviour
         previous.OnCleared += () => OnRunCompleted?.Invoke();
 
         PlacePlayer();
+
+        PlacePlayer();
+        if (RunTimer.Instance != null) RunTimer.Instance.StartTimer();
     }
 
     private RoomTemplate PickRoom(List<RoomTemplate> pool, RoomTemplate last)
@@ -95,8 +103,23 @@ public class RoomGenerator : MonoBehaviour
 
         room.OnCleared += () => RoomsCleared++;
         room.SpawnEnemies(enemyPrefabs, withEnemies);
+        TrySpawnWeapon(room);
         rooms.Add(room);
         return room;
+    }
+
+    private void TrySpawnWeapon(RoomTemplate room)
+    {
+        if (weaponPickupPrefab == null || weaponPool == null || weaponPool.Length == 0) return;
+        if (room.WeaponSpawnPoint == null) return;
+        if (UnityEngine.Random.value > weaponChance) return;
+
+        WeaponData weapon = weaponPool[UnityEngine.Random.Range(0, weaponPool.Length)];
+        if (weapon == null) return;
+
+        WeaponPickup pickup = Instantiate(weaponPickupPrefab, room.WeaponSpawnPoint.position,
+                                          Quaternion.identity, room.transform);
+        pickup.Setup(weapon);
     }
 
     private void PlacePlayer()

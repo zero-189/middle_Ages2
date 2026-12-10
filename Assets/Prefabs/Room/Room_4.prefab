@@ -18109,6 +18109,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 6931505614711359864}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5641546520105914935
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2210472010053949707}
+  m_Layer: 0
+  m_Name: Weapon Spawn Point
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2210472010053949707
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5641546520105914935}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 8.43, y: 6.54, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 302674367840424031}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5730434276869353914
 GameObject:
   m_ObjectHideFlags: 0
@@ -18455,6 +18486,7 @@ Transform:
   - {fileID: 5945928139279990427}
   - {fileID: 2710487667260987554}
   - {fileID: 6740128887403991704}
+  - {fileID: 2210472010053949707}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8161872189766635654
@@ -18500,3 +18532,4 @@ MonoBehaviour:
   door: {fileID: 7392716536361631589}
   minEnemies: 20
   maxEnemies: 25
+  weaponSpawnPoint: {fileID: 2210472010053949707}
